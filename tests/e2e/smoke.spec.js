@@ -534,6 +534,18 @@ test('exports Unicode names from a heading and the filename field', async ({ pag
   expect(await readFile(await download.path(), 'utf8')).toContain('<title>实验记录</title>');
 });
 
+test('falls back to a visible name when an emoji leaves a variation selector', async ({ page }) => {
+  await page.locator('#editor').fill('# ❤️');
+  await expect(page.locator('#preview h1')).toHaveText('❤️');
+  await page.locator('#exportMenuBtn').click();
+  await page.locator('#exportHtmlBtn').click();
+  await expect(page.locator('#exportFilename')).toHaveValue('export');
+  await page.locator('#exportFilename').fill('🏳️‍🌈.html');
+  const html = page.waitForEvent('download');
+  await page.locator('#exportDownloadBtn').click();
+  expect((await html).suggestedFilename()).toBe('export.html');
+});
+
 test('exports standalone HTML with rendered content', async ({ page }) => {
   const previewAlertColors = await readAlertColors(page.locator('#preview'));
 

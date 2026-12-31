@@ -15,3 +15,10 @@ test('headings keep words after a dot and truncate at a whole code point', () =>
   const prefix = 'a'.repeat(49);
   assert.equal(slugifyTitle(prefix + '𠮷野'), prefix + '𠮷');
 });
+
+test('marks need a letter or number to attach to', () => {
+  assert.equal(slugifyTitle('❤️'), 'export');
+  assert.equal(slugifyFilename('🏳️‍🌈.md'), 'export');
+  assert.equal(slugifyTitle('爱❤️心'), '爱心');
+  assert.equal(slugifyTitle('Cafe\u0301 7️⃣'), 'cafe\u0301-7️⃣');
+});
