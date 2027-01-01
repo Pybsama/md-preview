@@ -153,6 +153,38 @@ test('lints frontmatter documents without flagging the YAML', async ({ page }) =
   await expect(page.locator('#lintList .lint-item-message')).toHaveText(['No issues found']);
 });
 
+test('keeps Markdown lint warnings out of code examples', async ({ page }) => {
+  await page.locator('#lintToggle').click();
+  const editor = page.locator('#editor');
+  await editor.fill(
+    [
+      '---',
+      'title: Example',
+      '---',
+      '````c',
+      '#include <stdio.h>',
+      '```',
+      '# a comment',
+      'area = x * y * z;',
+      '````',
+      '',
+      '#Missing space',
+      '',
+    ].join('\n')
+  );
+  await expect
+    .poll(() => readLintItems(page))
+    .toEqual(['L11 MD018: No space after hash on heading']);
+
+  await editor.fill('# Title\n\n~~~sh\n# a comment\n~~~\n\n    #include <math.h>\n');
+  await expect.poll(() => readLintItems(page)).toEqual(['No issues found']);
+
+  await editor.fill('# Title\n\n```sh\n\t#comment \n');
+  await expect
+    .poll(() => readLintItems(page))
+    .toEqual(['L4 MD009: Trailing spaces', 'L4 MD010: Hard tabs used instead of spaces']);
+});
+
 // Each document starts with a top-level heading and ends with a newline, so only
 // the rule under test fires.
 const LINT_CASES = [
