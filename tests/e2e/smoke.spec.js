@@ -185,6 +185,30 @@ test('keeps Markdown lint warnings out of code examples', async ({ page }) => {
     .toEqual(['L4 MD009: Trailing spaces', 'L4 MD010: Hard tabs used instead of spaces']);
 });
 
+test('lints an indented footnote paragraph and renders the next edit', async ({ page }) => {
+  await page.locator('#lintToggle').click();
+  const editor = page.locator('#editor');
+  await editor.fill(
+    '# Title\n\nText[^n].\n\n[^n]: First paragraph.\n\n    Text with * spaces * here.\n'
+  );
+  await expect
+    .poll(() => readLintItems(page))
+    .toEqual(['L7 MD037: Spaces inside emphasis markers']);
+
+  await editor.fill('# Title\n\nText[^n].\n\n[^n]: Updated note.\n');
+  await expect(page.locator('#preview #user-content-footnote-n')).toContainText('Updated note.');
+});
+
+for (const spaces of [1, 2, 3]) {
+  test(`recognizes indented code with a tab at column ${spaces + 1}`, async ({ page }) => {
+    await page.locator('#lintToggle').click();
+    await page.locator('#editor').fill(`# Title\n\n${' '.repeat(spaces)}\t#include <x>\n`);
+    await expect
+      .poll(() => readLintItems(page))
+      .toEqual(['L3 MD010: Hard tabs used instead of spaces']);
+  });
+}
+
 // Each document starts with a top-level heading and ends with a newline, so only
 // the rule under test fires.
 const LINT_CASES = [
