@@ -542,6 +542,42 @@ test('opens external links in a new tab and keeps anchor links in place', async 
   expect(page.url()).toBe(appUrl);
 });
 
+test('exports Unicode names from a heading and the filename field', async ({ page }) => {
+  const note = '# 实验记录\n\n第一组数据已核对。\n';
+  await page.locator('#editor').fill(note);
+  await expect(page.locator('#preview h1')).toHaveText('实验记录');
+
+  await page.locator('#exportMenuBtn').click();
+  const markdown = page.waitForEvent('download');
+  await page.locator('#exportMdBtn').click();
+  const md = await markdown;
+  expect(md.suggestedFilename()).toBe('实验记录.md');
+  expect(await readFile(await md.path(), 'utf8')).toBe(note);
+
+  await page.locator('#exportMenuBtn').click();
+  await page.locator('#exportHtmlBtn').click();
+  const filename = page.locator('#exportFilename');
+  await expect(filename).toHaveValue('实验记录');
+  await filename.fill('结果 Déjà vu');
+  const html = page.waitForEvent('download');
+  await page.locator('#exportDownloadBtn').click();
+  const download = await html;
+  expect(download.suggestedFilename()).toBe('结果 Déjà vu.html');
+  expect(await readFile(await download.path(), 'utf8')).toContain('<title>实验记录</title>');
+});
+
+test('falls back to a visible name when an emoji leaves a variation selector', async ({ page }) => {
+  await page.locator('#editor').fill('# ❤️');
+  await expect(page.locator('#preview h1')).toHaveText('❤️');
+  await page.locator('#exportMenuBtn').click();
+  await page.locator('#exportHtmlBtn').click();
+  await expect(page.locator('#exportFilename')).toHaveValue('export');
+  await page.locator('#exportFilename').fill('🏳️‍🌈.html');
+  const html = page.waitForEvent('download');
+  await page.locator('#exportDownloadBtn').click();
+  expect((await html).suggestedFilename()).toBe('export.html');
+});
+
 test('exports standalone HTML with rendered content', async ({ page }) => {
   const previewAlertColors = await readAlertColors(page.locator('#preview'));
 
